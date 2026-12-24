@@ -1,0 +1,41 @@
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.PROD_URL }}
+    env:
+      HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+      PROD_URL: ${{ vars.PROD_URL }}
+      EXPECTED_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - name: Trigger Render deploy
+        run: curl -fsS -X POST "$HOOK"
+
+      - name: Wait until production runs this commit
+        run: |
+          for i in $(seq 1 40); do
+            live=$(curl -fsS --max-time 60 "$PROD_URL/health" | jq -r .version || true)
+            echo "attempt $i: live=$live expected=$EXPECTED_SHA"
+            if [ "$live" = "$EXPECTED_SHA" ]; then echo "Deployed ✅"; exit 0; fi
+            sleep 15
+          done
+          echo "::error::Production never reported $EXPECTED_SHA"
+          exit 1
