@@ -19,3 +19,7 @@ app.get('/api/price', (req, res) => {
   }
   res.json({ amount, discount, total: applyDiscount(amount, discount) });
 });
+
+app.get('/name', (req, res) => {
+  res.json({ status: 'ok', name: 'John' });
+});
