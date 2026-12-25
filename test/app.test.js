@@ -14,6 +14,17 @@ test('applyDiscount takes a percentage off', () => {
   assert.equal(applyDiscount(19.99, 0), 19.99);
 });
 
+test('price applies percentage discount', async () => {
+  const res = await request(app).get('/api/price?amount=100&discount=20');
+  assert.equal(res.status, 200);
+  assert.equal(res.body.total, 80);
+});
+
+test('price rejects discount over 100', async () => {
+  const res = await request(app).get('/api/price?amount=100&discount=101');
+  assert.equal(res.status, 400);
+});
+
 test('price rejects bad input', async () => {
   const res = await request(app).get('/api/price?amount=abc');
   assert.equal(res.status, 400);
