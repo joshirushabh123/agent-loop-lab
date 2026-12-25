@@ -1,0 +1,60 @@
+name: Monitor
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_run:
+    workflows: [Deploy]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Check a different URL (for testing)
+        required: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      PROD_URL: ${{ inputs.url || vars.PROD_URL }}
+      GH_TOKEN: ${{ github.token }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Run production checks
+        id: smoke
+        continue-on-error: true
+        run: node scripts/smoke.mjs > report.md
+
+      - name: Show report in run summary
+        if: always()
+        run: cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open or update the monitor issue
+        if: steps.smoke.outcome == 'failure'
+        run: |
+          printf '\n\n---\nFound by [monitor run](%s) at %s\n' "$RUN_URL" "$(date -u +'%Y-%m-%d %H:%M UTC')" >> report.md
+          existing=$(gh issue list --label source:monitor --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body-file report.md
+            echo "Updated existing issue #$existing"
+          else
+            gh issue create --title "Production checks failing" \
+              --label source:monitor --label bug --body-file report.md
+          fi
+
+      - name: Mark run as failed
+        if: steps.smoke.outcome == 'failure'
+        run: exit 1
