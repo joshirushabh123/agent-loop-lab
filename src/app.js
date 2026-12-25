@@ -12,7 +12,7 @@ export function applyDiscount(amount, percent) {
 
 app.get('/api/price', (req, res) => {
   const amount = Number(req.query.amount);
-  const discount = Number(req.query.discount ?? 0);
+  const discount = Number(req.query.discount ?? 0) / 100;
   if (!Number.isFinite(amount) || amount < 0 ||
       !Number.isFinite(discount) || discount < 0 || discount > 100) {
     return res.status(400).json({ error: 'amount must be >= 0, discount 0–100' });
