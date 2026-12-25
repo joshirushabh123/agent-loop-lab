@@ -5,10 +5,12 @@ async function get(path) {
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
       const res = await fetch(base + path, { signal: AbortSignal.timeout(90_000) });
-      const body = await res.json().catch(() => null);
-      return { status: res.status, body };
+      const text = await res.text().catch(() => '');
+      let body = null;
+      try { body = JSON.parse(text); } catch {}
+      return { status: res.status, body, text };
     } catch (err) {
-      if (attempt === 3) return { status: 0, body: null, error: String(err) };
+      if (attempt === 3) return { status: 0, body: null, text: '', error: String(err) };
       await new Promise(r => setTimeout(r, 10_000));
     }
   }
@@ -29,7 +31,9 @@ for (const c of checks) {
   if (c.path === '/health') version = r.body?.version ?? 'unknown';
   const pass = c.ok(r);
   if (!pass) failed++;
-  rows.push(`| ${pass ? '✅' : '❌'} | ${c.name} | \`GET ${c.path}\` | ${c.expected} | \`${r.status} ${JSON.stringify(r.body ?? r.error)}\` |`);
+  const got = r.body !== null ? JSON.stringify(r.body) : (r.error ?? r.text.slice(0, 200));
+  const gotCell = got.replace(/[`|]/g, "'").replace(/\s+/g, ' ');
+  rows.push(`| ${pass ? '✅' : '❌'} | ${c.name} | \`GET ${c.path}\` | ${c.expected} | \`${r.status} ${gotCell}\` |`);
 }
 
 console.log(`## Production check report
