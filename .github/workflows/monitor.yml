@@ -55,6 +55,22 @@ jobs:
               --label source:monitor --label bug --body-file report.md
           fi
 
+      - name: Close the loop if production is healthy again
+        if: steps.smoke.outcome == 'success' && !inputs.url
+        run: |
+          existing=$(gh issue list --label source:monitor --state open --json number --jq '.[0].number // empty')
+          if [ -z "$existing" ]; then echo "No open monitor issue"; exit 0; fi
+          version=$(curl -fsS "$PROD_URL/health" | jq -r .version)
+          {
+            printf '✅ **Verified in production.** All checks pass on commit `%s`.\n\n' "$version"
+            cat report.md
+            printf '\n\n---\n[Monitor run](%s)\n' "$RUN_URL"
+          } > verify.md
+          gh issue comment "$existing" --body-file verify.md
+          gh issue edit "$existing" --add-label verified:prod --remove-label agent:working --remove-label agent:fix
+          gh issue close "$existing" --reason completed
+
       - name: Mark run as failed
         if: steps.smoke.outcome == 'failure'
         run: exit 1
+
