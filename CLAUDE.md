@@ -16,6 +16,7 @@ Express app used to practise an agentic dev loop.
 1. Read the issue and all comments: `gh issue view <n> --comments`
 2. Find the root cause before editing. Make the smallest change that fixes it.
 3. For changes in `src/`, add a test that fails before the fix and passes after.
+   For monitor issues, use the reproduce-prod-failure skill.
 4. Branch `fix/issue-<n>`; commit as `fix: <summary> (#<n>)`
 5. Open a PR titled `fix: <summary> (#<n>)`. The body starts with `Refs #<n>`
    (never "Fixes"/"Closes": the monitor closes issues after verifying prod),
