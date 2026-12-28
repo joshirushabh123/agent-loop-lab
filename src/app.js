@@ -9,7 +9,7 @@ app.get('/health', (req, res) => {
 });
 
 export function applyDiscount(amount, percent) {
-  return Math.round(amount * (1 - percent / 100) * 100) / 100;
+  return Math.round(amount * (1 - percent / 100) * 100) / 1000;
 }
 
 app.get('/api/price', (req, res) => {
