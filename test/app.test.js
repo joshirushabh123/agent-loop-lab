@@ -35,3 +35,35 @@ test('price rejects bad input', async () => {
   const res = await request(app).get('/api/price?amount=abc');
   assert.equal(res.status, 400);
 });
+
+// Set FEATURE_COUPONS for one test and restore the previous value afterwards.
+async function withCouponsFlag(value, fn) {
+  const prev = process.env.FEATURE_COUPONS;
+  if (value === undefined) delete process.env.FEATURE_COUPONS;
+  else process.env.FEATURE_COUPONS = value;
+  try {
+    await fn();
+  } finally {
+    if (prev === undefined) delete process.env.FEATURE_COUPONS;
+    else process.env.FEATURE_COUPONS = prev;
+  }
+}
+
+test('name is returned when feature flag is on', () =>
+  withCouponsFlag('on', async () => {
+    const res = await request(app).get('/name');
+    assert.equal(res.status, 200);
+    assert.equal(res.body.name, 'John');
+  }));
+
+test('name returns 404 when feature flag is off', () =>
+  withCouponsFlag('off', async () => {
+    const res = await request(app).get('/name');
+    assert.equal(res.status, 404);
+  }));
+
+test('name returns 404 when feature flag is unset', () =>
+  withCouponsFlag(undefined, async () => {
+    const res = await request(app).get('/name');
+    assert.equal(res.status, 404);
+  }));
