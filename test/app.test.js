@@ -25,6 +25,12 @@ test('price rejects discount over 100', async () => {
   assert.equal(res.status, 400);
 });
 
+test('price without discount param returns the full amount', async () => {
+  const res = await request(app).get('/api/price?amount=19.99');
+  assert.equal(res.status, 200);
+  assert.equal(res.body.total, 19.99);
+});
+
 test('price rejects bad input', async () => {
   const res = await request(app).get('/api/price?amount=abc');
   assert.equal(res.status, 400);
