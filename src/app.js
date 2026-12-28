@@ -23,5 +23,10 @@ app.get('/api/price', (req, res) => {
 });
 
 app.get('/name', (req, res) => {
-  res.json({ status: 'ok', name: 'John' });
+  // Read the flag per request so it can be toggled without reloading the module.
+  if (process.env.FEATURE_COUPONS === 'on') {
+    res.json({ status: 'ok', name: 'John' });
+  } else {
+    res.status(404).json({ error: 'Not found' });
+  }
 });
