@@ -2,6 +2,8 @@ import express from 'express';
 
 export const app = express();
 
+const flags = { coupons: process.env.FEATURE_COUPONS === 'on' };
+
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', version: process.env.RENDER_GIT_COMMIT ?? 'local' });
 });
