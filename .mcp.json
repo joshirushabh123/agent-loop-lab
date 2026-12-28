@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "prod": {
+      "command": "node",
+      "args": ["tools/prod-mcp/server.mjs"],
+      "env": { "PROD_URL": "https://agent-loop-lab.onrender.com" }
+    }
+  }
+}
